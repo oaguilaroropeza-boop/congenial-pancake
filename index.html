@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mantenimiento" />
+  <meta name="description" content="Sistema de mantenimiento para Módulos IR y Jigs Power Cord" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <title>Mantenimiento de Equipos</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #0f1117;
+      color: #e8eaf0;
+      font-family: -apple-system, 'Inter', 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+      overscroll-behavior: none;
+    }
+    #app { min-height: 100vh; }
+
+    /* ── Top Bar ── */
+    .topbar {
+      background: #1a1d27;
+      border-bottom: 2px solid rgba(0,212,255,0.15);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .topbar-accent {
+      width: 6px; height: 34px;
+      background: linear-gradient(180deg, #00d4ff, #0070ff);
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .topbar-title { font-size: 16px; font-weight: 700; letter-spacing: 0.04em; }
+    .topbar-sub { font-size: 10px; color: #6b7280; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+    .back-btn {
+      margin-left: auto;
+      background: none;
+      border: 1px solid #2d3148;
+      color: #9ca3af;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    /* ── Nav Tabs ── */
+    .nav-bar {
+      display: flex;
+      gap: 6px;
+      padding: 12px 16px 0;
+      max-width: 700px;
+      margin: 0 auto;
+      border-bottom: 1px solid rgba(45,49,72,0.5);
+    }
+    .nav-tab {
+      padding: 9px 18px;
+      border-radius: 8px 8px 0 0;
+      border: none;
+      background: none;
+      color: #6b7280;
+      cursor: pointer;
+      font-weight: 400;
+      font-size: 13px;
+      font-family: inherit;
+      transition: color 0.15s;
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg, #0070ff, #00d4ff);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* ── Page Wrapper ── */
+    .page { padding: 20px 16px 40px; max-width: 700px; margin: 0 auto; }
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #00d4ff;
+      margin: 24px 0 12px;
+    }
+    .section-label:first-child { margin-top: 8px; }
+
+    /* ── Equipment Grid ── */
+    .equip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+      gap: 10px;
+    }
+    .equip-card {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 14px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      user-select: none;
+    }
+    .equip-card:active { transform: scale(0.97); }
+    .equip-card:hover { border-color: rgba(0,212,255,0.4); box-shadow: 0 0 0 1px rgba(0,212,255,0.1); }
+    .equip-id { font-size: 13px; font-weight: 700; color: #00d4ff; letter-spacing: 0.04em; }
+    .equip-type { font-size: 11px; color: #6b7280; }
+    .equip-badge {
+      font-size: 10px;
+      font-weight: 600;
+      background: rgba(0,112,255,0.15);
+      color: #60a5fa;
+      padding: 2px 8px;
+      border-radius: 99px;
+      align-self: flex-start;
+      margin-top: 3px;
+    }
+
+    /* ── Detail Header ── */
+    .detail-header {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .detail-id { font-size: 26px; font-weight: 800; color: #00d4ff; letter-spacing: 0.04em; }
+    .detail-type { font-size: 12px; color: #6b7280; margin-top: 3px; }
+    .add-btn {
+      margin-left: auto;
+      background: linear-gradient(135deg, #0070ff, #00d4ff);
+      border: none;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      font-family: inherit;
+      white-space: nowrap;
+      box-shadow: 0 2px 12px rgba(0,112,255,0.3);
+    }
+    .add-btn:active { transform: scale(0.97); }
+
+    /* ── QR wrapper in detail ── */
+    .qr-wrap { text-align: center; }
+    .qr-wrap canvas { border-radius: 8px; }
+    .qr-label { font-size: 10px; color: #4b5563; margin-top: 5px; }
+
+    /* ── Records ── */
+    .empty-state {
+      text-align: center;
+      color: #4b5563;
+      padding: 44px 20px;
+      border: 1px dashed #2d3148;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .empty-icon { font-size: 32px; margin-bottom: 10px; }
+    .record {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .rec-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; gap: 10px; }
+    .rec-datetime { font-weight: 700; font-size: 14px; color: #e8eaf0; }
+    .rec-id { font-size: 10px; color: #4b5563; margin-top: 2px; }
+    .badge-prev { font-size: 10px; font-weight: 700; background: rgba(5,150,105,0.15); color: #34d399; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+    .badge-corr { font-size: 10px; font-weight: 700; background: rgba(220,38,38,0.15); color: #f87171; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+    .rec-desc { font-size: 13px; color: #d1d5db; line-height: 1.65; margin-bottom: 10px; }
+    .rec-next { font-size: 11px; color: #9ca3af; }
+    .rec-next strong { color: #60a5fa; }
+    .rec-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; margin-top: 12px; }
+
+    /* ── QR Page ── */
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .qr-card {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .qr-card-label { font-size: 12px; font-weight: 700; color: #e8eaf0; text-align: center; }
+    .qr-card-type { font-size: 10px; color: #6b7280; }
+    .qr-card canvas { border-radius: 6px; }
+    .print-hint { font-size: 11px; color: #4b5563; text-align: center; margin: 16px 0 4px; }
+
+    /* ── Modal Overlay ── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 300; padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .modal {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 20px; color: #e8eaf0; }
+    .form-label {
+      font-size: 10px; font-weight: 700; color: #9ca3af;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      margin-bottom: 7px; display: block;
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 9px;
+      color: #e8eaf0;
+      padding: 11px 13px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      margin-bottom: 16px;
+      transition: border-color 0.15s;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: rgba(0,212,255,0.5); }
+    .form-textarea { resize: vertical; min-height: 90px; }
+    .form-select option { background: #1a1d27; }
+    .file-label {
+      display: block;
+      background: #0f1117;
+      border: 1px dashed #2d3148;
+      border-radius: 9px;
+      padding: 16px;
+      text-align: center;
+      color: #6b7280;
+      cursor: pointer;
+      margin-bottom: 16px;
+      font-size: 13px;
+      transition: border-color 0.15s;
+    }
+    .file-label:hover { border-color: rgba(0,212,255,0.4); }
+    .preview-img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 8px; margin-bottom: 16px; }
+    .modal-btns { display: flex; gap: 10px; margin-top: 6px; }
+    .btn-cancel {
+      flex: 1; background: none; border: 1px solid #2d3148;
+      color: #9ca3af; padding: 11px; border-radius: 9px;
+      cursor: pointer; font-size: 14px; font-family: inherit;
+    }
+    .btn-save {
+      flex: 2;
+      background: linear-gradient(135deg, #0070ff, #00d4ff);
+      border: none; color: #fff; padding: 11px;
+      border-radius: 9px; cursor: pointer;
+      font-weight: 700; font-size: 14px; font-family: inherit;
+      box-shadow: 0 2px 12px rgba(0,112,255,0.3);
+    }
+    .btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-save:active:not(:disabled) { transform: scale(0.98); }
+
+    /* ── PIN Modal ── */
+    .pin-input {
+      width: 100%;
+      background: #0f1117;
+      border: 2px solid #2d3148;
+      border-radius: 12px;
+      color: #00d4ff;
+      padding: 16px;
+      font-size: 32px;
+      text-align: center;
+      letter-spacing: 0.35em;
+      outline: none;
+      margin-bottom: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+    .pin-input:focus { border-color: rgba(0,212,255,0.6); }
+    .pin-error { color: #f87171; font-size: 12px; margin-bottom: 14px; text-align: center; }
+
+    /* ── Loading ── */
+    .loading { text-align: center; color: #4b5563; padding: 30px; font-size: 13px; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #059669; color: #fff;
+      padding: 11px 22px; border-radius: 99px;
+      font-size: 13px; font-weight: 600;
+      z-index: 400; opacity: 0;
+      transition: opacity 0.3s;
+      white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .toast.show { opacity: 1; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0f1117; }
+    ::-webkit-scrollbar-thumb { background: #2d3148; border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════════════════════════
+const PIN = "131613";
+
+const EQUIPMENT = [
+  ...Array.from({length: 22}, (_, i) => ({
+    id: `IR-${String(i+1).padStart(2,'0')}`,
+    type: "IR Module",
+    label: `Módulo IR ${String(i+1).padStart(2,'0')}`
+  })),
+  ...Array.from({length: 20}, (_, i) => ({
+    id: `JIG-${String(i+1).padStart(2,'0')}`,
+    type: "Jig Power Cord",
+    label: `Jig Power Cord ${String(i+1).padStart(2,'0')}`
+  }))
+];
+
+// ══════════════════════════════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════════════════════════════
+function loadHistory(id) {
+  try { return JSON.parse(localStorage.getItem('hist:' + id) || '[]'); }
+  catch { return []; }
+}
+function saveHistory(id, records) {
+  localStorage.setItem('hist:' + id, JSON.stringify(records));
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  QR CODE GENERATOR  (pure JS, no dependencies)
+//  Implements QR Version 1-10, ECC Level M
+// ══════════════════════════════════════════════════════════════════
+const QR = (() => {
+  // GF(256) arithmetic
+  const EXP = new Uint8Array(512);
+  const LOG = new Uint8Array(256);
+  (() => {
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      EXP[i] = x; LOG[x] = i;
+      x <<= 1; if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  })();
+  const gfMul = (a, b) => a && b ? EXP[LOG[a] + LOG[b]] : 0;
+  const gfPoly = (ec) => {
+    let p = [1];
+    for (let i = 0; i < ec; i++) {
+      const q = [1, EXP[i]];
+      const r = new Uint8Array(p.length + 1);
+      for (let j = 0; j < p.length; j++) for (let k = 0; k < q.length; k++) r[j+k] ^= gfMul(p[j], q[k]);
+      p = Array.from(r);
+    }
+    return p;
+  };
+  const rsEncode = (data, ec) => {
+    const gen = gfPoly(ec);
+    const msg = [...data, ...new Array(ec).fill(0)];
+    for (let i = 0; i < data.length; i++) {
+      const c = msg[i];
+      if (c) for (let j = 0; j < gen.length; j++) msg[i+j] ^= gfMul(gen[j], c);
+    }
+    return msg.slice(data.length);
+  };
+
+  // Version capacity table (version, ECC M: [totalBytes, dataBytes, ecBytes, blocks])
+  const VER = [
+    null,
+    [26,16,10,1],[44,28,16,1],[70,44,26,1],[100,64,36,2],[134,86,48,2],
+    [172,108,64,2],[196,124,72,4],[242,154,88,4],[292,182,110,4],[346,216,130,4]
+  ];
+
+  function getVersion(len) {
+    for (let v = 1; v <= 10; v++) {
+      if (len + 3 <= VER[v][1]) return v; // 3 = mode(4b)+charcount(8b)+terminator bits / 8 roughly
+    }
+    return 10;
+  }
+
+  // Matrix helpers
+  function makeMatrix(size) {
+    return Array.from({length: size}, () => new Int8Array(size).fill(-1));
+  }
+  function setRect(m, r, c, rows, cols, v) {
+    for (let i = r; i < r+rows; i++) for (let j = c; j < c+cols; j++) m[i][j] = v;
+  }
+  function setFinder(m, r, c) {
+    setRect(m, r, c, 7, 7, 1);
+    setRect(m, r+1, c+1, 5, 5, 0);
+    setRect(m, r+2, c+2, 3, 3, 1);
+  }
+  function setTiming(m, size) {
+    for (let i = 8; i < size-8; i++) {
+      m[6][i] = m[i][6] = i % 2 === 0 ? 1 : 0;
+    }
+  }
+  function setAlignment(m, version) {
+    const pos = [[],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+    if (version < 2) return;
+    const p = pos[version];
+    for (const r of p) for (const c of p) {
+      if (m[r][c] !== -1) continue;
+      setRect(m, r-2, c-2, 5, 5, 1);
+      setRect(m, r-1, c-1, 3, 3, 0);
+      m[r][c] = 1;
+    }
+  }
+  function reserveFormat(m, size) {
+    const fmt = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],
+                  [7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    for (const [r,c] of fmt) { m[r][c] = 0; m[size-1-r][size-1-c] = 0; }
+    m[size-8][8] = 1; // dark module
+  }
+
+  const MASK_FN = [
+    (r,c) => (r+c)%2===0,
+    (r,c) => r%2===0,
+    (r,c) => c%3===0,
+    (r,c) => (r+c)%3===0,
+    (r,c) => (Math.floor(r/2)+Math.floor(c/3))%2===0,
+    (r,c) => (r*c)%2+(r*c)%3===0,
+    (r,c) => ((r*c)%2+(r*c)%3)%2===0,
+    (r,c) => ((r+c)%2+(r*c)%3)%2===0,
+  ];
+
+  function applyMask(matrix, maskId, size) {
+    const fn = MASK_FN[maskId];
+    const m = matrix.map(r => Int8Array.from(r));
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      if (m[r][c] !== -1 && fn(r,c)) m[r][c] ^= 1;
+    }
+    return m;
+  }
+
+  // Format string (ECC M = 00, mask in bits 0-2)
+  const FORMAT_STRINGS = [
+    0x5412,0x5125,0x5E7C,0x5B4B,0x45F9,0x40CE,0x4F97,0x4AA0,
+    0x77C4,0x72F3,0x7DAA,0x789D,0x662F,0x6318,0x6C41,0x6976
+  ]; // ECC level M (01) combined with mask 0-7 (precomputed)
+
+  function writeFormat(m, size, maskId) {
+    const fmt = FORMAT_STRINGS[maskId]; // already includes M level (01)
+    const bits = [];
+    for (let i = 14; i >= 0; i--) bits.push((fmt >> i) & 1);
+    const pos1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    const pos2 = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
+    for (let i = 0; i < 15; i++) { m[pos1[i][0]][pos1[i][1]] = bits[i]; m[pos2[i][0]][pos2[i][1]] = bits[i]; }
+  }
+
+  function placeData(matrix, data, size) {
+    let bit = 0;
+    let up = true;
+    for (let col = size-1; col >= 1; col -= 2) {
+      if (col === 6) col = 5;
+      for (let row = 0; row < size; row++) {
+        const r = up ? size-1-row : row;
+        for (let dx = 0; dx < 2; dx++) {
+          const c = col - dx;
+          if (matrix[r][c] === -1) {
+            matrix[r][c] = bit < data.length * 8 ? (data[Math.floor(bit/8)] >> (7 - bit%8)) & 1 : 0;
+            bit++;
+          }
+        }
+      }
+      up = !up;
+    }
+  }
+
+  function penalty(m, size) {
+    let score = 0;
+    // Rule 1: 5+ in a row
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size - 4; c++) {
+        let run = 1;
+        while (c+run < size && m[r][c+run] === m[r][c]) run++;
+        if (run >= 5) score += 3 + run - 5;
+        c += run - 1;
+      }
+    }
+    for (let c = 0; c < size; c++) {
+      for (let r = 0; r < size - 4; r++) {
+        let run = 1;
+        while (r+run < size && m[r+run][c] === m[r][c]) run++;
+        if (run >= 5) score += 3 + run - 5;
+        r += run - 1;
+      }
+    }
+    // Rule 2: 2x2 blocks
+    for (let r = 0; r < size-1; r++) for (let c = 0; c < size-1; c++) {
+      const v = m[r][c];
+      if (v === m[r+1][c] && v === m[r][c+1] && v === m[r+1][c+1]) score += 3;
+    }
+    return score;
+  }
+
+  function generate(text) {
+    const bytes = new TextEncoder().encode(text);
+    const version = getVersion(bytes.length);
+    const [,dataBytes, ecBytes, blocks] = VER[version];
+    const size = version * 4 + 17;
+
+    // Build data codewords
+    const dataPerBlock = Math.floor(dataBytes / blocks);
+    const totalData = [];
+    // Mode indicator (byte=0100) + char count (8 bits for v1-9) + data
+    const stream = [];
+    stream.push(0,1,0,0); // byte mode
+    for (let i = 7; i >= 0; i--) stream.push((bytes.length >> i) & 1);
+    for (const b of bytes) for (let i = 7; i >= 0; i--) stream.push((b >> i) & 1);
+    // Terminator
+    for (let i = 0; i < 4 && stream.length < dataBytes*8; i++) stream.push(0);
+    while (stream.length % 8) stream.push(0);
+    // Pad bytes
+    const PAD = [0xEC, 0x11];
+    let pi = 0;
+    while (stream.length < dataBytes * 8) { for (let i = 7; i >= 0; i--) stream.push((PAD[pi] >> i) & 1); pi = 1 - pi; }
+    // Convert to bytes
+    const codewords = [];
+    for (let i = 0; i < stream.length; i += 8) {
+      let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | stream[i+j];
+      codewords.push(b);
+    }
+
+    // RS error correction
+    const ecPerBlock = Math.floor(ecBytes / blocks);
+    const allBlocks = [];
+    for (let i = 0; i < blocks; i++) {
+      const start = i * dataPerBlock;
+      const blockData = codewords.slice(start, start + dataPerBlock);
+      const blockEC = rsEncode(blockData, ecPerBlock);
+      allBlocks.push({data: blockData, ec: blockEC});
+    }
+    // Interleave
+    const final = [];
+    const maxData = Math.max(...allBlocks.map(b => b.data.length));
+    for (let i = 0; i < maxData; i++) for (const b of allBlocks) if (i < b.data.length) final.push(b.data[i]);
+    const maxEC = Math.max(...allBlocks.map(b => b.ec.length));
+    for (let i = 0; i < maxEC; i++) for (const b of allBlocks) if (i < b.ec.length) final.push(b.ec[i]);
+
+    // Build base matrix
+    const matrix = makeMatrix(size);
+    setFinder(matrix, 0, 0);
+    setFinder(matrix, 0, size-7);
+    setFinder(matrix, size-7, 0);
+    // Separators
+    for (let i = 0; i < 8; i++) {
+      [matrix[7][i], matrix[i][7], matrix[7][size-1-i], matrix[i][size-8],
+       matrix[size-8][i], matrix[size-1-i][7]] = [0,0,0,0,0,0];
+    }
+    setAlignment(matrix, version);
+    setTiming(matrix, size);
+    reserveFormat(matrix, size);
+    placeData(matrix, final, size);
+
+    // Choose best mask
+    let bestMask = 0, bestPenalty = Infinity;
+    for (let m = 0; m < 8; m++) {
+      const masked = applyMask(matrix, m, size);
+      writeFormat(masked, size, m);
+      const p = penalty(masked, size);
+      if (p < bestPenalty) { bestPenalty = p; bestMask = m; }
+    }
+    const finalMatrix = applyMask(matrix, bestMask, size);
+    writeFormat(finalMatrix, size, bestMask);
+    return { matrix: finalMatrix, size };
+  }
+
+  function draw(canvas, text, opts = {}) {
+    const { dark = '#1a1d27', light = '#ffffff', scale = 4, quiet = 4 } = opts;
+    const { matrix, size } = generate(text);
+    const total = (size + quiet * 2) * scale;
+    canvas.width = canvas.height = total;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, total, total);
+    ctx.fillStyle = dark;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (matrix[r][c] === 1) {
+          ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+        }
+      }
+    }
+  }
+
+  return { draw };
+})();
+
+// ══════════════════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  ROUTER STATE
+// ══════════════════════════════════════════════════════════════════
+let state = { page: 'list', tab: 'equip', equip: null, pinPassed: false };
+
+function navigate(newState) {
+  Object.assign(state, newState);
+  render();
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════════════════════════════
+function render() {
+  const app = document.getElementById('app');
+
+  // Check URL param for direct QR scan
+  if (state.page === 'list') {
+    const params = new URLSearchParams(location.search);
+    const eqId = params.get('equip');
+    if (eqId) {
+      const eq = EQUIPMENT.find(e => e.id === eqId);
+      if (eq) { state.page = 'detail'; state.equip = eq; }
+    }
+  }
+
+  if (state.page === 'detail') { renderDetail(app); return; }
+  renderMain(app);
+}
+
+function renderMain(app) {
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="topbar-accent"></div>
+      <div>
+        <div class="topbar-title">Mantenimiento de Equipos</div>
+        <div class="topbar-sub">IR Modules · Jigs Power Cord</div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <button class="nav-tab ${state.tab==='equip'?'active':''}" onclick="navigate({tab:'equip'})">📋 Equipos</button>
+      <button class="nav-tab ${state.tab==='qr'?'active':''}" onclick="navigate({tab:'qr'})">🔲 Códigos QR</button>
+    </div>
+    <div id="tab-content"></div>
+  `;
+  if (state.tab === 'equip') renderEquipList();
+  else renderQRPage();
+}
+
+function renderEquipList() {
+  const cont = document.getElementById('tab-content');
+  const irCards = EQUIPMENT.filter(e => e.type === 'IR Module').map(equipCard).join('');
+  const jigCards = EQUIPMENT.filter(e => e.type === 'Jig Power Cord').map(equipCard).join('');
+  cont.innerHTML = `
+    <div class="page">
+      <div class="section-label">Módulos IR — 22 unidades</div>
+      <div class="equip-grid">${irCards}</div>
+      <div class="section-label">Jigs Power Cord — 20 unidades</div>
+      <div class="equip-grid">${jigCards}</div>
+    </div>
+  `;
+}
+
+function equipCard(e) {
+  const count = loadHistory(e.id).length;
+  return `
+    <div class="equip-card" onclick="openEquip('${e.id}')">
+      <div class="equip-id">${e.id}</div>
+      <div class="equip-type">${e.type}</div>
+      <div class="equip-badge">${count} registro${count!==1?'s':''}</div>
+    </div>
+  `;
+}
+
+function openEquip(id) {
+  const eq = EQUIPMENT.find(e => e.id === id);
+  navigate({ page: 'detail', equip: eq });
+}
+
+function renderQRPage() {
+  const cont = document.getElementById('tab-content');
+  const irCards = EQUIPMENT.filter(e => e.type === 'IR Module').map(e =>
+    `<div class="qr-card"><canvas id="qr-${e.id}"></canvas><div class="qr-card-label">${e.id}</div><div class="qr-card-type">${e.type}</div></div>`
+  ).join('');
+  const jigCards = EQUIPMENT.filter(e => e.type === 'Jig Power Cord').map(e =>
+    `<div class="qr-card"><canvas id="qr-${e.id}"></canvas><div class="qr-card-label">${e.id}</div><div class="qr-card-type">${e.type}</div></div>`
+  ).join('');
+  cont.innerHTML = `
+    <div class="page">
+      <div class="print-hint">Escanea cada QR para acceder al historial del equipo</div>
+      <div class="section-label">Módulos IR — 22 unidades</div>
+      <div class="qr-grid">${irCards}</div>
+      <div class="section-label">Jigs Power Cord — 20 unidades</div>
+      <div class="qr-grid">${jigCards}</div>
+    </div>
+  `;
+  // Draw all QRs
+  const base = location.href.split('?')[0];
+  requestAnimationFrame(() => {
+    for (const e of EQUIPMENT) {
+      const canvas = document.getElementById('qr-' + e.id);
+      if (canvas) QR.draw(canvas, `${base}?equip=${e.id}`, { scale: 3, quiet: 3 });
+    }
+  });
+}
+
+function renderDetail(app) {
+  const eq = state.equip;
+  const history = loadHistory(eq.id);
+  const records = history.length === 0
+    ? `<div class="empty-state"><div class="empty-icon">🔧</div>Sin registros aún.<br>Agrega el primer mantenimiento.</div>`
+    : history.map(r => `
+        <div class="record">
+          <div class="rec-header">
+            <div>
+              <div class="rec-datetime">${r.date} · ${r.time}</div>
+              <div class="rec-id">ID: #${r.id}</div>
+            </div>
+            <span class="${r.tipo==='Preventivo'?'badge-prev':'badge-corr'}">${r.tipo}</span>
+          </div>
+          <div class="rec-desc">${escHtml(r.desc)}</div>
+          ${r.nextDate ? `<div class="rec-next">📅 Próximo mantenimiento: <strong>${formatDate(r.nextDate)}</strong></div>` : ''}
+          ${r.imgData ? `<img class="rec-img" src="${r.imgData}" alt="foto" />` : ''}
+        </div>
+      `).join('');
+
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="topbar-accent"></div>
+      <div>
+        <div class="topbar-title">Historial de Mantenimiento</div>
+        <div class="topbar-sub">${eq.label}</div>
+      </div>
+      <button class="back-btn" onclick="navigate({page:'list',equip:null})">← Volver</button>
+    </div>
+    <div class="page">
+      <div class="detail-header">
+        <div>
+          <div class="detail-id">${eq.id}</div>
+          <div class="detail-type">${eq.type}</div>
+          <div class="equip-badge" style="margin-top:8px">${history.length} registro${history.length!==1?'s':''}</div>
+        </div>
+        <div class="qr-wrap">
+          <canvas id="detail-qr"></canvas>
+          <div class="qr-label">QR de acceso</div>
+        </div>
+        <button class="add-btn" onclick="startAdd()">+ Agregar</button>
+      </div>
+      ${records}
+    </div>
+  `;
+
+  // Draw detail QR
+  requestAnimationFrame(() => {
+    const c = document.getElementById('detail-qr');
+    if (c) QR.draw(c, `${location.href.split('?')[0]}?equip=${eq.id}`, { scale: 3, quiet: 3 });
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  PIN MODAL
+// ══════════════════════════════════════════════════════════════════
+function startAdd() {
+  if (state.pinPassed) { showAddModal(); return; }
+  showPinModal();
+}
+
+function showPinModal() {
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.id = 'pin-overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <div class="modal-title">🔐 Ingresa tu PIN</div>
+      <input class="pin-input" id="pin-field" type="password" maxlength="6" placeholder="••••••" autocomplete="off" />
+      <div class="pin-error" id="pin-error"></div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closePinModal()">Cancelar</button>
+        <button class="btn-save" onclick="checkPin()">Acceder</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+  setTimeout(() => document.getElementById('pin-field').focus(), 100);
+  document.getElementById('pin-field').addEventListener('keydown', e => { if(e.key==='Enter') checkPin(); });
+}
+
+function closePinModal() {
+  document.getElementById('pin-overlay')?.remove();
+}
+
+function checkPin() {
+  const val = document.getElementById('pin-field').value;
+  if (val === PIN) {
+    state.pinPassed = true;
+    closePinModal();
+    showAddModal();
+  } else {
+    document.getElementById('pin-error').textContent = 'PIN incorrecto. Intenta de nuevo.';
+    document.getElementById('pin-field').value = '';
+    document.getElementById('pin-field').focus();
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  ADD MAINTENANCE MODAL
+// ══════════════════════════════════════════════════════════════════
+let _imgData = null;
+
+function showAddModal() {
+  _imgData = null;
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.id = 'add-overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <div class="modal-title">➕ Nuevo Mantenimiento — ${state.equip.id}</div>
+
+      <label class="form-label">Tipo de mantenimiento</label>
+      <select class="form-select" id="add-tipo">
+        <option value="Preventivo">Preventivo</option>
+        <option value="Correctivo">Correctivo</option>
+      </select>
+
+      <label class="form-label">Descripción del trabajo realizado</label>
+      <textarea class="form-textarea" id="add-desc" placeholder="Describe el mantenimiento realizado..."></textarea>
+
+      <label class="form-label">Próxima fecha de mantenimiento</label>
+      <input type="date" class="form-input" id="add-next" />
+
+      <label class="file-label" id="file-label-btn">
+        📷 Adjuntar fotografía (opcional)
+        <input type="file" accept="image/*" style="display:none" id="file-input" onchange="handleFile(this)" />
+      </label>
+      <div id="img-preview"></div>
+
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeAddModal()">Cancelar</button>
+        <button class="btn-save" id="save-btn" onclick="saveRecord()">Guardar registro</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+  setTimeout(() => document.getElementById('add-desc').focus(), 100);
+}
+
+function closeAddModal() {
+  document.getElementById('add-overlay')?.remove();
+  _imgData = null;
+}
+
+function handleFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    _imgData = ev.target.result;
+    const preview = document.getElementById('img-preview');
+    preview.innerHTML = `<img class="preview-img" src="${_imgData}" alt="preview" />`;
+    document.getElementById('file-label-btn').querySelector('span') ||
+      (document.getElementById('file-label-btn').childNodes[0].textContent = `📷 ${file.name}`);
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveRecord() {
+  const desc = document.getElementById('add-desc').value.trim();
+  if (!desc) { document.getElementById('add-desc').focus(); return; }
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+
+  const now = new Date();
+  const record = {
+    id: Date.now(),
+    tipo: document.getElementById('add-tipo').value,
+    desc,
+    nextDate: document.getElementById('add-next').value,
+    imgData: _imgData,
+    date: now.toLocaleDateString('es-MX', {day:'2-digit', month:'2-digit', year:'numeric'}),
+    time: now.toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'}),
+  };
+  const existing = loadHistory(state.equip.id);
+  saveHistory(state.equip.id, [record, ...existing]);
+  closeAddModal();
+  showToast('✅ Registro guardado');
+  renderDetail(document.getElementById('app'));
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════════════════
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+function formatDate(d) {
+  return new Date(d + 'T12:00:00').toLocaleDateString('es-MX', {day:'2-digit', month:'long', year:'numeric'});
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  SERVICE WORKER REGISTRATION
+// ══════════════════════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════════════════════════════════
+render();
+</script>
+</body>
+</html>
